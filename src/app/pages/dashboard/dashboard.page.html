@@ -1,0 +1,131 @@
+<div class="month-nav">
+  <button class="btn secondary small" (click)="shiftMonth(-1)">‹</button>
+  <h1>{{ formatMonth(month()) }}</h1>
+  <button class="btn secondary small" (click)="shiftMonth(1)">›</button>
+</div>
+
+@if (!store.loaded()) {
+  <p class="muted">Daten werden geladen …</p>
+} @else if (store.meters().length === 0) {
+  <div class="card">
+    <h2>Willkommen!</h2>
+    <p>
+      Es sind noch keine Zähler angelegt. Unter
+      <a routerLink="/einstellungen">Einstellungen</a> kannst du mit einem Klick die
+      Stammdaten für dein Haus anlegen (6 Zähler, Summenzähler, Mieterverträge).
+    </p>
+  </div>
+} @else {
+  <div class="tiles">
+    <div class="tile">
+      <span class="tile-label">Gewinn {{ yearStats().year }}</span>
+      <span
+        class="tile-value"
+        [class.pos]="yearStats().profit >= 0"
+        [class.neg]="yearStats().profit < 0"
+      >{{ euro(yearStats().profit) }}</span>
+    </div>
+    <div class="tile">
+      <span class="tile-label">Verbrauch {{ yearStats().year }}</span>
+      <span class="tile-value">{{ kwh(yearStats().consumptionKwh) }}</span>
+    </div>
+    <div class="tile">
+      <span class="tile-label">Einspeisung {{ yearStats().year }}</span>
+      <span class="tile-value">{{ kwh(yearStats().exportKwh) }}</span>
+    </div>
+  </div>
+  <p class="muted tiles-note">
+    Jahreswerte zählen den tatsächlich abgelesenen Zeitraum (ohne Hochrechnung über die
+    letzte Ablesung hinaus); Grundgebühren laufen zeitanteilig bis heute auf.
+  </p>
+
+  @if (anyEstimate()) {
+    <p class="muted">
+      <span class="badge estimate">≈ Hochrechnung</span>
+      Werte außerhalb des abgelesenen Zeitraums sind linear hochgerechnet.
+    </p>
+  }
+
+  <div class="card">
+    <h2>Verbrauch pro Zähler</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Zähler</th>
+            <th class="num">Verbrauch</th>
+            <th class="num">Einnahme / Ausgabe</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows(); track row.meter.id) {
+            <tr>
+              <td>
+                <a class="meter-link" [routerLink]="['/zaehler', row.meter.id]">{{ row.meter.name }}</a>
+                @if (row.consumption?.extrapolated) {
+                  <span class="badge estimate">≈</span>
+                }
+              </td>
+              <td class="num">{{ kwh(row.consumption?.kwh) }}</td>
+              <td class="num" [class.neg]="row.expense && row.chargeTotal !== null">
+                {{
+                  row.chargeTotal !== null
+                    ? (row.expense ? '−' : '') + euro(row.chargeTotal)
+                    : '–'
+                }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    @if (!hasCharges()) {
+      <p class="muted">
+        Einnahmen aus Mieterstrom entstehen erst ab Vertragsbeginn (01.06.2026).
+      </p>
+    }
+  </div>
+
+  <div class="card">
+    <h2>Wirtschaftlichkeit {{ formatMonth(month()) }}</h2>
+    <div class="table-wrap">
+      <table>
+        <tbody>
+          <tr>
+            <td>Einnahmen Mieterstrom (Grundgebühr + Arbeitspreis)</td>
+            <td class="num pos">{{ euro(tenantRevenue()) }}</td>
+          </tr>
+          <tr>
+            <td>
+              Einspeisevergütung
+              <span class="muted">({{ kwh(grid().exportKwh) }})</span>
+            </td>
+            <td class="num pos">{{ euro(grid().exportRevenue) }}</td>
+          </tr>
+          <tr>
+            <td>
+              Netzbezug inkl. Grundgebühr
+              <span class="muted">({{ kwh(grid().importKwh) }})</span>
+            </td>
+            <td class="num neg">{{ grid().importCost !== null ? '−' + euro(grid().importCost) : '–' }}</td>
+          </tr>
+          <tr class="total">
+            <td>Ergebnis</td>
+            <td class="num" [class.pos]="result() >= 0" [class.neg]="result() < 0">
+              {{ euro(result()) }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    @if (gridContractMissing()) {
+      <p class="muted">
+        Für den Summenzähler fehlt in diesem Monat ein Vertrag (Netzbezug bzw.
+        Einspeisung) – unter <a routerLink="/vertraege">Verträge</a> anlegen,
+        sonst bleiben die Kosten unberücksichtigt.
+      </p>
+    }
+  </div>
+
+  <a class="btn" routerLink="/ablesung">📷 Neue Ablesung erfassen</a>
+}

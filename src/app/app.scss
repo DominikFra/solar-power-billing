@@ -1,0 +1,110 @@
+:host {
+  display: block;
+  min-height: 100dvh;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 1rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+
+  .logo {
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .signout {
+    border: none;
+    background: none;
+    color: var(--text-dim);
+    font-size: 0.85rem;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+}
+
+.nav {
+  display: flex;
+
+  a {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.4rem 0.8rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-dim);
+    text-decoration: none;
+    border-radius: 8px;
+    white-space: nowrap;
+
+    .icon {
+      font-size: 1rem;
+      line-height: 1;
+    }
+
+    &.active {
+      color: var(--primary-dark);
+      background: var(--warn-bg);
+    }
+  }
+}
+
+main {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+/* Mobil: Navigation als fixierte Leiste am unteren Rand */
+@media (max-width: 699px) {
+  .topbar .user-name {
+    display: none;
+  }
+
+  .nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 10;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding-bottom: env(safe-area-inset-bottom);
+
+    a {
+      flex: 1;
+      flex-direction: column;
+      gap: 0.1rem;
+      padding: 0.5rem 0 0.6rem;
+      font-size: 0.7rem;
+      border-radius: 0;
+
+      .icon {
+        font-size: 1.25rem;
+      }
+
+      &.active {
+        background: none;
+      }
+    }
+  }
+
+  main.with-nav {
+    padding-bottom: 5.5rem;
+  }
+}
+
+/* Schmaler Desktop: Name neben "Abmelden" ausblenden, damit nichts kollidiert */
+@media (min-width: 700px) and (max-width: 999px) {
+  .topbar .user-name {
+    display: none;
+  }
+}

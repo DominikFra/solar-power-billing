@@ -1,0 +1,221 @@
+:root {
+  --bg: #f4f6f8;
+  --surface: #ffffff;
+  --text: #1a2530;
+  --text-dim: #5c6b7a;
+  --border: #dde4ea;
+  --primary: #f59e0b;
+  --primary-dark: #b45309;
+  --accent: #0e7490;
+  --good: #15803d;
+  --bad: #b91c1c;
+  --warn-bg: #fef3c7;
+  --radius: 12px;
+  --shadow: 0 1px 3px rgb(16 32 48 / 0.08), 0 1px 2px rgb(16 32 48 / 0.06);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+h1 {
+  font-size: 1.35rem;
+  margin: 0 0 1rem;
+}
+
+h2 {
+  font-size: 1.05rem;
+  margin: 0 0 0.75rem;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: none;
+  border-radius: 10px;
+  padding: 0.6rem 1.1rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  background: var(--primary);
+  color: #fff;
+  transition: filter 0.15s;
+
+  &:hover:not(:disabled) {
+    filter: brightness(0.95);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  &.secondary {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  &.danger {
+    background: transparent;
+    color: var(--bad);
+    border: 1px solid var(--border);
+    padding: 0.35rem 0.7rem;
+    font-size: 0.85rem;
+  }
+
+  &.small {
+    padding: 0.35rem 0.7rem;
+    font-size: 0.85rem;
+  }
+}
+
+label.field {
+  display: block;
+  margin-bottom: 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-dim);
+
+  input,
+  select,
+  textarea {
+    display: block;
+    width: 100%;
+    margin-top: 0.25rem;
+    padding: 0.55rem 0.7rem;
+    font-size: 1rem;
+    font-family: inherit;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+
+    &:focus {
+      outline: 2px solid var(--primary);
+      outline-offset: -1px;
+      border-color: transparent;
+    }
+  }
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+
+  th,
+  td {
+    text-align: left;
+    padding: 0.5rem 0.6rem;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  th {
+    color: var(--text-dim);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  td.num,
+  th.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  tr.total td {
+    font-weight: 700;
+    border-top: 2px solid var(--text-dim);
+  }
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: var(--border);
+  color: var(--text-dim);
+
+  &.estimate {
+    background: var(--warn-bg);
+    color: var(--primary-dark);
+  }
+
+  // Kosten-Vertrag (Netzbezug): diese Forderungen zahle ich selbst.
+  &.expense {
+    background: #fee2e2;
+    color: var(--bad);
+  }
+
+  &.feedin {
+    background: #dcfce7;
+    color: var(--good);
+  }
+
+  // Bonus-Status: offen (Auszahlung steht aus) bzw. ausgezahlt
+  &.open {
+    background: var(--warn-bg);
+    color: var(--primary-dark);
+  }
+
+  &.paid {
+    background: #dcfce7;
+    color: var(--good);
+  }
+}
+
+.pos {
+  color: var(--good);
+  font-weight: 600;
+}
+
+.neg {
+  color: var(--bad);
+  font-weight: 600;
+}
+
+.muted {
+  color: var(--text-dim);
+  font-size: 0.85rem;
+}
+
+.error-box {
+  background: #fee2e2;
+  color: var(--bad);
+  border-radius: 8px;
+  padding: 0.6rem 0.8rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.9rem;
+}

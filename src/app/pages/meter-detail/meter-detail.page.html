@@ -1,0 +1,128 @@
+<a routerLink="/zaehler" class="muted back">‹ Alle Zähler</a>
+
+@if (meter(); as m) {
+  <h1>{{ m.name }}</h1>
+
+  <div class="card">
+    @if (!editing()) {
+      <p>
+        Zählernummer: <strong>{{ m.meterNumber || 'noch nicht erfasst' }}</strong>
+        @if (factor() !== 1) {
+          · Wandlerfaktor: <strong>×{{ factor() }}</strong>
+        }
+        <button class="btn secondary small" (click)="startEdit()">Bearbeiten</button>
+      </p>
+      <p class="muted">
+        Die Zählernummer wird genutzt, um Fotos automatisch dem richtigen Zähler zuzuordnen.
+        @if (factor() !== 1) {
+          Tatsächlicher Verbrauch = angezeigter Wert × {{ factor() }}; gespeichert und
+          ausgewertet wird immer der tatsächliche Wert.
+        }
+        @if (isGridMeter()) {
+          Bezug (1.8.0) und Einspeisung (2.8.0) sind zwei Register desselben Summenzählers –
+          Nummer und Faktor werden automatisch für beide gesetzt; die Zuordnung eines Fotos
+          passiert über das angezeigte Register.
+        }
+      </p>
+    } @else {
+      <label class="field">
+        Name
+        <input type="text" [(ngModel)]="nameDraft" />
+      </label>
+      <label class="field">
+        Zählernummer
+        <input type="text" [(ngModel)]="numberDraft" />
+      </label>
+      <label class="field">
+        Wandlerfaktor (tatsächlicher Verbrauch = angezeigter Wert × Faktor; normal 1)
+        <input type="number" inputmode="numeric" min="1" [(ngModel)]="factorDraft" />
+      </label>
+      <button class="btn small" (click)="saveSettings()">Speichern</button>
+      <button class="btn secondary small" (click)="editing.set(false)">Abbrechen</button>
+    }
+  </div>
+
+  <div class="card">
+    <h2>Monatsverbrauch</h2>
+    @if (months().length === 0) {
+      <p class="muted">
+        Mindestens zwei Ablesungen nötig, um Monatsverbräuche zu berechnen.
+      </p>
+    } @else {
+      <div class="table-wrap">
+        <table>
+          <tbody>
+            @for (month of months(); track month.month) {
+              <tr>
+                <td>
+                  {{ formatMonth(month.month) }}
+                  @if (month.extrapolated) {
+                    <span class="badge estimate">≈</span>
+                  }
+                </td>
+                <td class="bar-cell">
+                  <div class="bar" [style.width.%]="(month.kwh / maxMonthKwh()) * 100"></div>
+                </td>
+                <td class="num">{{ kwh(month.kwh) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+  <div class="card">
+    <h2>Ablesungen</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Datum</th>
+            <th class="num">Stand</th>
+            <th></th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (reading of readings(); track reading.id) {
+            <tr>
+              <td>
+                {{ reading.date }}
+                @if (reading.note) {
+                  <div class="muted">{{ reading.note }}</div>
+                }
+              </td>
+              <td class="num">
+                {{ reading.value }} kWh
+                @if (reading.displayedValue !== undefined) {
+                  <div class="muted">angezeigt: {{ reading.displayedValue }}</div>
+                }
+              </td>
+              <td>
+                @if (reading.imageId) {
+                  <button class="btn secondary small" (click)="showImage(reading)">📷 Foto</button>
+                }
+              </td>
+              <td>
+                <button class="btn danger" (click)="deleteReading(reading)">Löschen</button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="4" class="muted">Noch keine Ablesungen.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  @if (imageUrl()) {
+    <div class="lightbox" (click)="imageUrl.set(null)">
+      <img [src]="imageUrl()" alt="Zählerfoto" />
+    </div>
+  }
+} @else {
+  <p class="muted">Zähler nicht gefunden.</p>
+}

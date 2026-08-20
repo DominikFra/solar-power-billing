@@ -1,0 +1,346 @@
+<h1>Verträge</h1>
+
+@for (view of views(); track view.tenant.id) {
+  <div class="card" [class.ended]="view.ended" [class.expense]="view.expense">
+    <div class="head">
+      <div>
+        <h2>
+          {{ view.tenant.name }} <span class="muted">({{ view.tenant.unit }})</span>
+          @if (view.expense) {
+            <span class="badge expense">💸 Ich zahle diesen Vertrag</span>
+          } @else if (view.feedIn) {
+            <span class="badge feedin">Einspeisevergütung – ich erhalte</span>
+          }
+          @if (view.ended) {
+            <span class="badge">beendet</span>
+          }
+        </h2>
+        <p class="muted">
+          {{ view.meterName }} ·
+          {{ view.tenant.contractStart }}{{ view.tenant.contractEnd ? ' – ' + view.tenant.contractEnd : ' – laufend' }} ·
+          {{ euro(view.tenant.baseFeeMonthly) }}/Monat + {{ view.tenant.pricePerKwh }} €/kWh ·
+          Abschlag {{ euro(view.tenant.monthlyAdvance) }}/Monat
+        </p>
+      </div>
+      <button class="btn secondary small" (click)="startEdit(view.tenant)">Vertrag bearbeiten</button>
+    </div>
+
+    @if (editingTenantId() === view.tenant.id) {
+      <div class="edit-form">
+        <label class="field">
+          Name
+          <input type="text" [(ngModel)]="draft.name" />
+        </label>
+        <label class="field">
+          Vertragsbeginn
+          <input type="date" [(ngModel)]="draft.contractStart" />
+        </label>
+        <label class="field">
+          Vertragsende (letzter Vertragstag; leer = laufend)
+          <input type="date" [(ngModel)]="draft.contractEnd" />
+        </label>
+        <label class="field">
+          Grundgebühr (€/Monat)
+          <input type="number" step="0.01" [(ngModel)]="draft.baseFeeMonthly" />
+        </label>
+        <label class="field">
+          Arbeitspreis (€/kWh)
+          <input type="number" step="0.001" [(ngModel)]="draft.pricePerKwh" />
+        </label>
+        <label class="field">
+          Abschlag (€/Monat)
+          <input type="number" step="0.01" [(ngModel)]="draft.monthlyAdvance" />
+        </label>
+        <button class="btn small" (click)="saveEdit()">Speichern</button>
+        <button class="btn secondary small" (click)="editingTenantId.set(null)">Abbrechen</button>
+      </div>
+    }
+
+    @if (view.charges.length > 0) {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Monat</th>
+              <th class="num">Verbrauch</th>
+              <th class="num">Grundgeb.</th>
+              <th class="num">Arbeit</th>
+              <th class="num">Summe</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (charge of view.charges; track charge.month) {
+              <tr>
+                <td>
+                  {{ formatMonth(charge.month) }}
+                  @if (charge.extrapolated) {
+                    <span class="badge estimate">≈</span>
+                  }
+                </td>
+                <td class="num">{{ kwh(charge.kwh) }}</td>
+                <td class="num">{{ euro(charge.baseFee) }}</td>
+                <td class="num">{{ euro(charge.energyCost) }}</td>
+                <td class="num">{{ euro(charge.total) }}</td>
+              </tr>
+            }
+            <tr class="total">
+              <td colspan="4">
+                {{ view.expense ? 'Forderungen des Versorgers gesamt (von mir zu zahlen)' : 'Forderungen gesamt' }}
+              </td>
+              <td class="num">{{ euro(view.chargesTotal) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="muted">
+        Noch keine abrechenbaren Monate (Vertragsbeginn {{ view.tenant.contractStart }},
+        Monatsverbräuche brauchen mindestens zwei Ablesungen).
+      </p>
+    }
+
+    <div class="saldo">
+      @if (view.expense) {
+        <div class="row">
+          <span>Von mir gezahlt (monatl. Abschläge + Einmalzahlungen)</span>
+          <span>{{ euro(view.paymentsTotal) }}</span>
+        </div>
+        @if (view.boni.length > 0) {
+          <div class="row">
+            <span>Boni/Gutschriften vom Versorger (auch noch offene)</span>
+            <span>{{ euro(view.bonusTotal) }}</span>
+          </div>
+        }
+        <div class="row">
+          <span>Forderungen des Versorgers (Verbrauch + Grundgebühr)</span>
+          <span>−{{ euro(view.chargesTotal) }}</span>
+        </div>
+        <div class="row result" [class.pos]="view.balance >= 0" [class.neg]="view.balance < 0">
+          <span>
+            @if (view.balance >= 0) {
+              Guthaben beim Versorger (zu viel gezahlt)
+            } @else {
+              Voraussichtliche Nachzahlung an den Versorger
+            }
+          </span>
+          <span>{{ euro(view.balance < 0 ? -view.balance : view.balance) }}</span>
+        </div>
+      } @else {
+        <div class="row">
+          <span>Zahlungen erhalten (monatl. Abschläge + Einmalzahlungen)</span>
+          <span>{{ euro(view.paymentsTotal) }}</span>
+        </div>
+        <div class="row">
+          <span>Forderungen (Verbrauch + Grundgebühr)</span>
+          <span>−{{ euro(view.chargesTotal) }}</span>
+        </div>
+        <div class="row result" [class.pos]="view.balance >= 0" [class.neg]="view.balance < 0">
+          <span>
+            @if (view.balance >= 0) {
+              {{ view.feedIn ? 'Vom Netzbetreiber zu viel erhalten' : 'Guthaben des Mieters (zurückzuzahlen)' }}
+            } @else {
+              {{ view.feedIn ? 'Ausstehende Vergütung vom Netzbetreiber' : 'Offene Nachforderung an den Mieter' }}
+            }
+          </span>
+          <span>{{ euro(view.balance < 0 ? -view.balance : view.balance) }}</span>
+        </div>
+      }
+    </div>
+
+    @if (view.expense) {
+      <h2 class="payments-title">Boni</h2>
+      @if (view.boni.length > 0) {
+        <div class="table-wrap">
+          <table>
+            <tbody>
+              @for (bonus of view.boni; track bonus.id) {
+                <tr>
+                  <td>
+                    {{ bonus.label }}
+                    @if (bonus.paidDate) {
+                      <span class="badge paid">ausgezahlt am {{ bonus.paidDate }}</span>
+                    } @else {
+                      <span class="badge open">
+                        offen{{ bonus.dueDate ? ' – Auszahlung zum ' + bonus.dueDate : '' }}
+                      </span>
+                    }
+                  </td>
+                  <td class="num">{{ euro(bonus.amount) }}</td>
+                  <td class="actions">
+                    @if (!bonus.paidDate) {
+                      <button class="btn secondary small" (click)="markBonusPaid(view.tenant, bonus)">
+                        ✓ Ausgezahlt
+                      </button>
+                    }
+                    <button class="btn secondary small" (click)="startEditBonus(view, bonus)">Bearbeiten</button>
+                    <button class="btn danger" (click)="deleteBonus(view.tenant, bonus)">Löschen</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <p class="muted">
+          Noch keine Boni erfasst. Zugesagte Boni (z. B. Sofort- oder Treue-Bonus) hier
+          eintragen – sie mindern sofort die voraussichtliche Nachzahlung.
+        </p>
+      }
+
+      @if (bonusTenantId() === view.tenant.id) {
+        <div class="edit-form">
+          <label class="field">
+            Bezeichnung
+            <input type="text" [(ngModel)]="bonusDraft.label" placeholder="z. B. Sofort-Bonus oder Treue-Bonus" />
+          </label>
+          <label class="field">
+            Betrag (€)
+            <input type="number" step="0.01" [(ngModel)]="bonusDraft.amount" />
+          </label>
+          <label class="field">
+            Angekündigter Auszahlungstermin (optional)
+            <input type="date" [(ngModel)]="bonusDraft.dueDate" />
+          </label>
+          <label class="field">
+            Ausgezahlt am (leer = Status „offen“)
+            <input type="date" [(ngModel)]="bonusDraft.paidDate" />
+          </label>
+          <button
+            class="btn small"
+            (click)="saveBonus()"
+            [disabled]="!bonusDraft.label || bonusDraft.amount === null"
+          >
+            Bonus speichern
+          </button>
+          <button class="btn secondary small" (click)="bonusTenantId.set(null)">Abbrechen</button>
+        </div>
+      } @else {
+        <button class="btn secondary small" (click)="startAddBonus(view)">+ Bonus erfassen</button>
+      }
+    }
+
+    <h2 class="payments-title">Zahlungen</h2>
+    @if (view.payments.length > 0) {
+      <div class="table-wrap">
+        <table>
+          <tbody>
+            @for (payment of view.payments; track payment.id) {
+              <tr>
+                <td>
+                  {{ payment.date }}
+                  @if (payment.recurring) {
+                    <span class="badge">monatlich ab hier</span>
+                  }
+                  @if (payment.note) {<span class="muted">· {{ payment.note }}</span>}
+                </td>
+                <td class="num">
+                  {{ euro(payment.amount) }}@if (payment.recurring) {<span class="muted">/Monat</span>}
+                </td>
+                <td><button class="btn danger" (click)="deletePayment(payment)">Löschen</button></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p class="muted">Noch keine Zahlungen erfasst.</p>
+    }
+
+    @if (payingTenantId() === view.tenant.id) {
+      <div class="edit-form">
+        <label class="field">
+          Datum
+          <input type="date" [(ngModel)]="paymentDate" />
+        </label>
+        <label class="field">
+          Betrag (€)
+          <input type="number" step="0.01" [(ngModel)]="paymentAmount" />
+        </label>
+        <label class="checkbox">
+          <input type="checkbox" [(ngModel)]="paymentRecurring" />
+          Monatlicher Abschlag – gilt ab dem Datum jeden Monat, bis ein neuer
+          monatlicher Eintrag ihn ablöst
+        </label>
+        <label class="field">
+          Notiz (optional)
+          <input type="text" [(ngModel)]="paymentNote" placeholder="z. B. Nachzahlung 2026" />
+        </label>
+        <button class="btn small" (click)="savePayment()" [disabled]="paymentAmount === null">
+          Zahlung speichern
+        </button>
+        <button class="btn secondary small" (click)="payingTenantId.set(null)">Abbrechen</button>
+      </div>
+    } @else {
+      <button class="btn secondary small" (click)="startPayment(view)">+ Zahlung erfassen</button>
+    }
+  </div>
+} @empty {
+  <p class="muted">Noch keine Verträge angelegt – siehe Einstellungen → Stammdaten anlegen.</p>
+}
+
+@if (addingContract()) {
+  <div class="card">
+    <h2>Neuer Vertrag</h2>
+    <p class="muted">
+      Für einen Mieterwechsel: erst beim alten Vertrag das Vertragsende setzen, dann hier den
+      Folgevertrag auf demselben Zähler anlegen. Am besten am Übergabetag einmal ablesen,
+      dann ist die Aufteilung exakt. Für Allgemeinstrom einfach den Allgemeinstrom-Zähler wählen.
+      Genauso funktionieren Versorgerwechsel oder Preisänderungen am Summenzähler: alten
+      Netzbezugs- bzw. Einspeise-Vertrag beenden, Folgevertrag anlegen.
+    </p>
+    <label class="field">
+      Name (Mieter bzw. Vertragspartner)
+      <input type="text" [(ngModel)]="newContract.name" placeholder="z. B. Müller/Schmidt oder Vattenfall" />
+    </label>
+    <label class="field">
+      Einheit
+      <input type="text" [(ngModel)]="newContract.unit" placeholder="z. B. 1.OG RV, Allgemeinstrom oder Netzbezug" />
+    </label>
+    <label class="field">
+      Zähler
+      <select [(ngModel)]="newContract.meterId">
+        <option value="" disabled>– Zähler wählen –</option>
+        @for (meter of contractMeters(); track meter.id) {
+          <option [value]="meter.id">
+            {{ meter.name }}
+            @if (meter.kind === 'grid_import') { (Kosten – ich zahle) }
+            @else if (meter.kind === 'grid_export') { (Einspeisevergütung) }
+          </option>
+        }
+      </select>
+    </label>
+    @if (newContractMeterKind() === 'grid_import') {
+      <p class="direction-hint expense">
+        💸 Kosten-Vertrag: Grundgebühr und Arbeitspreis dieses Vertrags zahle
+        <strong>ich</strong> an den Versorger (Netzbezug über den Summenzähler).
+      </p>
+    } @else if (newContractMeterKind() === 'grid_export') {
+      <p class="direction-hint">
+        Einspeise-Vertrag: Der Arbeitspreis ist die Vergütung, die ich pro
+        eingespeister kWh erhalte (Grundgebühr normalerweise 0).
+      </p>
+    }
+    <label class="field">
+      Vertragsbeginn
+      <input type="date" [(ngModel)]="newContract.contractStart" />
+    </label>
+    <label class="field">
+      Grundgebühr (€/Monat)
+      <input type="number" step="0.01" [(ngModel)]="newContract.baseFeeMonthly" />
+    </label>
+    <label class="field">
+      Arbeitspreis (€/kWh)
+      <input type="number" step="0.001" [(ngModel)]="newContract.pricePerKwh" />
+    </label>
+    <label class="field">
+      Abschlag (€/Monat, dient als Vorbelegung bei Zahlungen)
+      <input type="number" step="0.01" [(ngModel)]="newContract.monthlyAdvance" />
+    </label>
+    <button class="btn" (click)="saveNewContract()" [disabled]="!newContract.name || !newContract.meterId">
+      Vertrag anlegen
+    </button>
+    <button class="btn secondary" (click)="addingContract.set(false)">Abbrechen</button>
+  </div>
+} @else {
+  <button class="btn" (click)="startAddContract()">+ Neuer Vertrag</button>
+}

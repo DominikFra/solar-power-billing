@@ -1,0 +1,21 @@
+rules_version = '2';
+
+// Vorlage: nach `firestore.rules` kopieren und die echten Admin-Adressen
+// eintragen. `firestore.rules` ist gitignored, damit die Adressen nicht im
+// (öffentlichen) Repo stehen. Diese Datei ist die EINZIGE Stelle der
+// Allowlist – der Client prüft den Zugriff per Probe-Lesezugriff
+// (auth.service.ts), im JS-Bundle stehen keine Adressen.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email in [
+          'admin@example.com'
+        ];
+    }
+
+    match /{document=**} {
+      allow read, write: if isAdmin();
+    }
+  }
+}

@@ -1,0 +1,102 @@
+<h1>Ablesung erfassen</h1>
+
+@if (error()) {
+  <div class="error-box">{{ error() }}</div>
+}
+
+<div class="card">
+  @if (!imageDataUrl()) {
+    <label
+      class="photo-drop"
+      [class.dragover]="dragging()"
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave()"
+      (drop)="onDrop($event)"
+    >
+      <input type="file" accept="image/*" capture="environment" (change)="onFileSelected($event)" hidden />
+      <span class="icon">📷</span>
+      <span>
+        Foto vom Zähler aufnehmen<br />
+        <span class="muted">oder Bild hierher ziehen / aus der Galerie wählen</span>
+      </span>
+    </label>
+    <p class="muted">
+      Zählernummer und Zählerstand werden automatisch erkannt – du bestätigst nur noch.
+      Alternativ kannst du die Werte unten auch ohne Foto eintragen.
+    </p>
+  } @else {
+    <img class="preview" [src]="imageDataUrl()" alt="Zählerfoto" />
+    @if (ocrRunning()) {
+      <p class="muted">🔎 Zählerstand wird erkannt …</p>
+    } @else if (ocrResult(); as result) {
+      <p class="muted">
+        Erkannt: Zählernummer <strong>{{ result.meterNumber ?? 'unbekannt' }}</strong
+        >, Stand <strong>{{ result.value ?? '?' }} kWh</strong>
+        @if (result.register) {
+          (Register {{ result.register }})
+        }
+        · Sicherheit: {{ result.confidence }}
+      </p>
+    }
+    <button class="btn secondary small" (click)="reset()">Anderes Foto</button>
+  }
+</div>
+
+<div class="card">
+  <label class="field">
+    Zähler
+    <select [(ngModel)]="meterId" (ngModelChange)="onMeterChange()">
+      <option value="" disabled>– Zähler wählen –</option>
+      @for (meter of store.sortedMeters(); track meter.id) {
+        <option [value]="meter.id">
+          {{ meter.name }}{{ meter.meterNumber ? ' (' + meter.meterNumber + ')' : '' }}
+        </option>
+      }
+    </select>
+  </label>
+
+  <label class="field">
+    Ablesedatum
+    <input type="date" [(ngModel)]="date" />
+  </label>
+
+  <label class="field">
+    {{ factor() !== 1 ? 'Angezeigter Zählerstand (wie auf dem Zähler abgelesen)' : 'Zählerstand (kWh)' }}
+    <input
+      type="number"
+      inputmode="decimal"
+      step="0.1"
+      [(ngModel)]="value"
+      (ngModelChange)="onValueChange()"
+      placeholder="z. B. 12345"
+    />
+  </label>
+
+  @if (factor() !== 1 && actualValue() !== null) {
+    <p class="muted">
+      Wandlerfaktor ×{{ factor() }} → tatsächlicher Zählerstand:
+      <strong>{{ actualValue() }} kWh</strong> (wird gespeichert)
+    </p>
+  }
+
+  @if (lastReading(); as last) {
+    <p class="muted">
+      Letzte Ablesung: {{ last.value }} kWh am {{ last.date }}
+      @if (last.displayedValue !== undefined) {
+        (angezeigt: {{ last.displayedValue }})
+      }
+    </p>
+  }
+  @if (plausibilityWarning()) {
+    <div class="error-box">{{ plausibilityWarning() }}</div>
+  }
+
+  <label class="field">
+    Notiz (optional)
+    <input type="text" [(ngModel)]="note" placeholder="z. B. Zwischenablesung" />
+  </label>
+
+  <button class="btn" (click)="save()" [disabled]="saving() || !meterId || value === null">
+    {{ saving() ? 'Speichert …' : 'Ablesung speichern' }}
+  </button>
+</div>
