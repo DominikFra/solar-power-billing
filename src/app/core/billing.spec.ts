@@ -249,6 +249,28 @@ describe('paymentsTotalUntil', () => {
     ];
     expect(paymentsTotalUntil(payments, '2026-08-10')).toBe(180 + 200);
   });
+
+  it('recurringUntil kappt Abschläge am Vertragsende, Einmalzahlung danach zählt', () => {
+    const payments = [
+      { date: '2026-05-29', amount: 108.95, recurring: true },
+      // Abschlussrechnung, beglichen nach Vertragsende
+      { date: '2026-08-17', amount: 87.33 },
+    ];
+    // Vertrag endete 2026-06-25: Abschläge nur Mai + Juni
+    expect(paymentsTotalUntil(payments, '2026-08-24', '2026-06-25')).toBe(
+      2 * 108.95 + 87.33,
+    );
+  });
+
+  it('recurringUntil in der Zukunft kappt trotzdem bei heute', () => {
+    const payments = [{ date: '2026-06-01', amount: 60, recurring: true }];
+    expect(paymentsTotalUntil(payments, '2026-08-10', '2026-12-31')).toBe(180);
+  });
+
+  it('Einmalzahlung nach heute zählt auch mit recurringUntil nicht', () => {
+    const payments = [{ date: '2026-09-01', amount: 50 }];
+    expect(paymentsTotalUntil(payments, '2026-08-10', '2026-06-25')).toBe(0);
+  });
 });
 
 /** Netzvertrag (Kosten- bzw. Einspeise-Vertrag) auf einem Summenzähler-Register. */

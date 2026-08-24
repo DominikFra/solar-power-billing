@@ -75,7 +75,9 @@ export class TenantsPage {
 
         const chargesTotal = charges.reduce((sum, c) => sum + c.total, 0);
         const payments = this.store.paymentsFor(tenant.id);
-        const paymentsTotal = paymentsTotalUntil(payments, until);
+        // Abschläge enden mit dem Vertrag; Einmalzahlungen (z. B. die
+        // Abschlussrechnung) können auch danach noch eingehen.
+        const paymentsTotal = paymentsTotalUntil(payments, today, until);
         const boni = tenant.boni ?? [];
         const bonusTotal = boni.reduce((sum, b) => sum + b.amount, 0);
         const meter = this.store.meters().find((m) => m.id === tenant.meterId);

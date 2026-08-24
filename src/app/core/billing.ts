@@ -251,13 +251,19 @@ export function prevMonthKey(month: string): string {
  * Einmalzahlungen zählen einfach. Wiederkehrende Zahlungen (recurring)
  * zählen monatlich ab dem Monat ihres Datums; ein späterer recurring-
  * Eintrag löst den vorherigen ab (Abschlagsänderung). Der jeweils letzte
- * gilt bis zum aktuellen Monat.
+ * gilt bis zum aktuellen Monat — bzw. bis `recurringUntil`, wenn die
+ * Abschläge früher enden (Vertragsende). Einmalzahlungen zählen dagegen
+ * immer bis `today`, denn z. B. eine Abschlussrechnung wird naturgemäß
+ * erst nach Vertragsende beglichen.
  */
 export function paymentsTotalUntil(
   payments: Pick<Payment, 'date' | 'amount' | 'recurring'>[],
   today: string,
+  recurringUntil: string = today,
 ): number {
-  const todayMonth = monthKey(today);
+  const lastRecurringMonth = monthKey(
+    recurringUntil < today ? recurringUntil : today,
+  );
 
   let total = payments
     .filter((p) => !p.recurring && p.date <= today)
@@ -269,10 +275,10 @@ export function paymentsTotalUntil(
 
   recurring.forEach((payment, i) => {
     const start = monthKey(payment.date);
-    if (start > todayMonth) return;
+    if (start > lastRecurringMonth) return;
     const next = recurring[i + 1];
-    let end = next ? prevMonthKey(monthKey(next.date)) : todayMonth;
-    if (end > todayMonth) end = todayMonth;
+    let end = next ? prevMonthKey(monthKey(next.date)) : lastRecurringMonth;
+    if (end > lastRecurringMonth) end = lastRecurringMonth;
     if (end >= start) {
       total += monthRange(start, end).length * payment.amount;
     }
