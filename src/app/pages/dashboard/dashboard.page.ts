@@ -15,7 +15,7 @@ import {
   tenantMonthCharge,
   todayIso,
 } from '../../core/billing';
-import { Meter, isExpenseContractMeter } from '../../core/models';
+import { Meter, isExpenseContractMeter, isVirtualContractMeter } from '../../core/models';
 import { StoreService } from '../../core/store.service';
 
 interface DashboardRow {
@@ -25,6 +25,8 @@ interface DashboardRow {
   chargeTotal: number | null;
   /** true = Kosten-Vertrag (Netzbezug): der Betrag ist eine Ausgabe. */
   expense: boolean;
+  /** true = virtueller Vertrag (eigener Zähler): der Betrag ist Ersparnis. */
+  virtual: boolean;
 }
 
 @Component({
@@ -55,7 +57,13 @@ export class DashboardPage {
         const chargeTotal = charges.length
           ? charges.reduce((sum, c) => sum + c.total, 0)
           : null;
-        return { meter, consumption, chargeTotal, expense: isExpenseContractMeter(meter.kind) };
+        return {
+          meter,
+          consumption,
+          chargeTotal,
+          expense: isExpenseContractMeter(meter.kind),
+          virtual: isVirtualContractMeter(meter.kind),
+        };
       }),
   );
 
@@ -81,17 +89,29 @@ export class DashboardPage {
     );
   });
 
-  // Nur Mieter-/Allgemeinstrom: Netzbezug und Einspeisung stehen in der
-  // Wirtschaftlichkeits-Tabelle als eigene Positionen (aus grid()).
+  // Nur Mieter-/Allgemeinstrom: Netzbezug, Einspeisung und Eigenverbrauch
+  // stehen in der Wirtschaftlichkeits-Tabelle als eigene Positionen.
   protected readonly tenantRevenue = computed(() =>
     this.rows()
-      .filter((r) => r.meter.kind !== 'grid_import' && r.meter.kind !== 'grid_export')
+      .filter((r) => r.meter.kind !== 'grid_import' && r.meter.kind !== 'grid_export' && !r.virtual)
       .reduce((sum, r) => sum + (r.chargeTotal ?? 0), 0),
+  );
+
+  /** Ersparnis aus virtuellen Verträgen (eigener Verbrauch, kein Geldfluss). */
+  protected readonly ownSavings = computed(() =>
+    this.rows()
+      .filter((r) => r.virtual)
+      .reduce((sum, r) => sum + (r.chargeTotal ?? 0), 0),
+  );
+
+  /** true, sobald ein virtueller Vertrag im Monat Werte liefert. */
+  protected readonly hasOwnSavings = computed(() =>
+    this.rows().some((r) => r.virtual && r.chargeTotal !== null),
   );
 
   protected readonly result = computed(() => {
     const g = this.grid();
-    return this.tenantRevenue() + (g.exportRevenue ?? 0) - (g.importCost ?? 0);
+    return this.tenantRevenue() + this.ownSavings() + (g.exportRevenue ?? 0) - (g.importCost ?? 0);
   });
 
   protected readonly anyEstimate = computed(
@@ -129,7 +149,8 @@ export class DashboardPage {
       }
 
       // Je Vertrag: Arbeitspreis auf den gemessenen Zeitraum, Grundgebühr
-      // zeitanteilig für die Vertragslaufzeit im Jahr.
+      // zeitanteilig für die Vertragslaufzeit im Jahr. Virtuelle Verträge
+      // (eigener Zähler) zählen dabei bewusst als Ersparnis zum Gewinn.
       const sign = isExpenseContractMeter(meter.kind) ? -1 : 1;
       for (const contract of this.store.contractsFor(meter.id)) {
         const from = contract.contractStart > yearStart ? contract.contractStart : yearStart;

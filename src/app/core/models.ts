@@ -34,6 +34,9 @@ export function meterFactor(meter: Pick<Meter, 'factor'> | null | undefined): nu
  * - tenant/common: Mieterstrom bzw. Allgemeinstrom – der Mieter zahlt an mich.
  * - grid_import: Netzbezug (z. B. Vattenfall) – ICH zahle an den Versorger.
  * - grid_export: Einspeisevergütung – der Netzbetreiber zahlt an mich.
+ * - landlord: virtueller Vertrag – niemand zahlt. Hier stehen die Konditionen,
+ *   die ich einem Versorger für meinen eigenen Verbrauch zahlen müsste; die
+ *   Forderungen zählen als Ersparnis (Gewinn), ohne Abschläge oder Salden.
  */
 export interface Tenant {
   id: string;
@@ -117,4 +120,12 @@ export interface Payment {
  */
 export function isExpenseContractMeter(kind: MeterKind): boolean {
   return kind === 'grid_import';
+}
+
+/**
+ * Virtueller Vertrag: auf dem eigenen Zähler (landlord) fließt kein Geld.
+ * Die "Forderungen" sind ersparter Strom – ohne Zahlungen und Saldo.
+ */
+export function isVirtualContractMeter(kind: MeterKind): boolean {
+  return kind === 'landlord';
 }

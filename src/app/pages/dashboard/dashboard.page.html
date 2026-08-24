@@ -73,6 +73,9 @@
                     ? (row.expense ? '−' : '') + euro(row.chargeTotal)
                     : '–'
                 }}
+                @if (row.virtual && row.chargeTotal !== null) {
+                  <span class="muted">gespart</span>
+                }
               </td>
             </tr>
           }
@@ -95,6 +98,12 @@
             <td>Einnahmen Mieterstrom (Grundgebühr + Arbeitspreis)</td>
             <td class="num pos">{{ euro(tenantRevenue()) }}</td>
           </tr>
+          @if (hasOwnSavings()) {
+            <tr>
+              <td>Ersparnis eigener Verbrauch <span class="muted">(virtuell – kein Geldfluss)</span></td>
+              <td class="num pos">{{ euro(ownSavings()) }}</td>
+            </tr>
+          }
           <tr>
             <td>
               Einspeisevergütung

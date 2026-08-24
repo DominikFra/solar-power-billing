@@ -184,6 +184,12 @@ table {
     color: var(--good);
   }
 
+  // Virtueller Vertrag (eigener Zähler): kein Geldfluss, zählt als Ersparnis.
+  &.virtual {
+    background: #e0f2fe;
+    color: var(--accent);
+  }
+
   // Bonus-Status: offen (Auszahlung steht aus) bzw. ausgezahlt
   &.open {
     background: var(--warn-bg);

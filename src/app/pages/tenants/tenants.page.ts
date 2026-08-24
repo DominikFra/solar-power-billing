@@ -18,6 +18,7 @@ import {
   Payment,
   Tenant,
   isExpenseContractMeter,
+  isVirtualContractMeter,
 } from '../../core/models';
 import { StoreService } from '../../core/store.service';
 
@@ -28,6 +29,8 @@ interface TenantView {
   expense: boolean;
   /** true = Einspeise-Vertrag: der Netzbetreiber vergütet mir die kWh. */
   feedIn: boolean;
+  /** true = virtueller Vertrag (eigener Zähler): Forderungen sind Ersparnis. */
+  virtual: boolean;
   ended: boolean;
   charges: TenantMonthCharge[];
   chargesTotal: number;
@@ -87,6 +90,7 @@ export class TenantsPage {
           meterName: meter?.name ?? '?',
           expense: meter ? isExpenseContractMeter(meter.kind) : false,
           feedIn: meter?.kind === 'grid_export',
+          virtual: meter ? isVirtualContractMeter(meter.kind) : false,
           ended,
           charges,
           chargesTotal,
@@ -123,15 +127,17 @@ export class TenantsPage {
   }
 
   /**
-   * Zähler, für die ein Vertrag angelegt werden kann: Mieter, Allgemeinstrom
-   * und die beiden Summenzähler-Register (Netzbezug = Kosten-Vertrag,
-   * Einspeisung = Vergütung).
+   * Zähler, für die ein Vertrag angelegt werden kann: Mieter, Allgemeinstrom,
+   * die beiden Summenzähler-Register (Netzbezug = Kosten-Vertrag, Einspeisung
+   * = Vergütung) und der eigene Zähler (virtueller Ersparnis-Vertrag).
    */
   protected readonly contractMeters = computed(() =>
     this.store
       .sortedMeters()
       .filter((m) =>
-        (['tenant', 'common', 'grid_import', 'grid_export'] as MeterKind[]).includes(m.kind),
+        (
+          ['tenant', 'common', 'landlord', 'grid_import', 'grid_export'] as MeterKind[]
+        ).includes(m.kind),
       ),
   );
 
