@@ -79,7 +79,10 @@ export class MeterDetailPage {
   protected async showImage(reading: Reading): Promise<void> {
     if (!reading.imageId) return;
     const image = await this.store.loadImage(reading.imageId);
-    this.imageUrl.set(image?.dataUrl ?? null);
+    // Die App speichert ausschließlich JPEG-Data-URLs (image.util.ts);
+    // alles andere wäre ein manipuliertes Dokument und wird verworfen.
+    const dataUrl = image?.dataUrl ?? '';
+    this.imageUrl.set(dataUrl.startsWith('data:image/jpeg') ? dataUrl : null);
   }
 
   protected async deleteReading(reading: Reading): Promise<void> {
