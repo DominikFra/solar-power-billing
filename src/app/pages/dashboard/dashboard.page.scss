@@ -68,6 +68,65 @@
   }
 }
 
+// Schmale Bildschirme: Zeilen zweizeilig stapeln (1. Zeile Bezeichnung,
+// 2. Zeile Werte) statt horizontal zu scrollen – Summen bleiben immer sichtbar.
+// Ab 561px gilt die normale Tabelle.
+@media (max-width: 560px) {
+  .stack-sm {
+    overflow-x: visible;
+
+    table,
+    tbody {
+      display: block;
+    }
+
+    thead {
+      display: none;
+    }
+
+    tr {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      column-gap: 0.6rem;
+      padding: 0.45rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      display: block;
+      padding: 0;
+      border-bottom: none;
+      white-space: normal;
+    }
+
+    // Bezeichnung über die volle Breite, Werte in der Zeile darunter;
+    // der letzte Wert (Betrag) steht rechts.
+    td:first-child {
+      grid-column: 1 / -1;
+    }
+
+    td:last-child {
+      grid-column: 2;
+      grid-row: 2;
+    }
+
+    // Mittlere Wert-Zellen (z. B. kWh) links ausrichten, damit sie nicht
+    // am rechtsbündigen Betrag kleben.
+    td.num:not(:last-child) {
+      text-align: left;
+    }
+
+    tr.total {
+      border-top: 2px solid var(--text-dim);
+      border-bottom: none;
+    }
+
+    tr.total td {
+      border-top: none;
+    }
+  }
+}
+
 .meter-link {
   color: inherit;
   text-decoration: none;
