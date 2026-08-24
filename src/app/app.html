@@ -1,6 +1,32 @@
 @if (auth.user()) {
   <header class="topbar">
-    <span class="logo">☀️ Solarstrom</span>
+    <span class="logo">
+      <svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true">
+        <defs>
+          <linearGradient id="logo-g" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#fbbf24" />
+            <stop offset="1" stop-color="#ea580c" />
+          </linearGradient>
+        </defs>
+        <rect width="64" height="64" rx="14" fill="url(#logo-g)" />
+        <g stroke="#fff" stroke-width="3.6" stroke-linecap="round">
+          <path d="M49.5 32H53.5" />
+          <path d="M14.5 32H10.5" />
+          <path d="M32 14.5V10.5" />
+          <path d="M32 49.5V53.5" />
+          <path d="M44.37 19.63L47.2 16.8" />
+          <path d="M19.63 19.63L16.8 16.8" />
+          <path d="M44.37 44.37L47.2 47.2" />
+          <path d="M19.63 44.37L16.8 47.2" />
+        </g>
+        <path
+          fill="#fff"
+          fill-rule="evenodd"
+          d="M32 19a13 13 0 1 0 0 26 13 13 0 1 0 0-26Zm2.4 3.5L24.9 33.9h6.6l-1.9 7.6 9.5-11.4h-6.6l1.9-7.6Z"
+        />
+      </svg>
+      <span class="wordmark">Solar<em>strom</em></span>
+    </span>
 
     <nav class="nav">
       <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
