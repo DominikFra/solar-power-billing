@@ -12,6 +12,7 @@ import {
   measuredConsumption,
   monthConsumption,
   monthKey,
+  prevMonthKey,
   tenantMonthCharge,
   todayIso,
 } from '../../core/billing';
@@ -39,6 +40,21 @@ export class DashboardPage {
   protected readonly store = inject(StoreService);
 
   protected readonly month = signal(monthKey(todayIso()));
+
+  /** Jüngster blätterbarer Monat: der aktuelle. */
+  protected readonly maxMonth = monthKey(todayIso());
+
+  /**
+   * Ältester blätterbarer Monat: Monat der ersten Ablesung minus 1 (davor
+   * gibt es nichts zu sehen). Memoisiert – rechnet nur neu, wenn sich die
+   * Ablesungen ändern. Ohne Ablesungen bleibt nur der aktuelle Monat.
+   */
+  protected readonly minMonth = computed(() => {
+    const readings = this.store.readings();
+    if (readings.length === 0) return this.maxMonth;
+    const first = readings.reduce((min, r) => (r.date < min ? r.date : min), readings[0].date);
+    return prevMonthKey(monthKey(first));
+  });
 
   protected readonly rows = computed<DashboardRow[]>(() =>
     this.store
@@ -176,7 +192,9 @@ export class DashboardPage {
   protected shiftMonth(delta: number): void {
     const [y, m] = this.month().split('-').map(Number);
     const date = new Date(Date.UTC(y, m - 1 + delta, 1));
-    this.month.set(date.toISOString().slice(0, 7));
+    const next = date.toISOString().slice(0, 7);
+    if (next < this.minMonth() || next > this.maxMonth) return;
+    this.month.set(next);
   }
 
   protected readonly euro = euro;

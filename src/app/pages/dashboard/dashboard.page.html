@@ -1,7 +1,7 @@
 <div class="month-nav">
-  <button class="btn secondary small" (click)="shiftMonth(-1)">‹</button>
+  <button class="btn secondary small" (click)="shiftMonth(-1)" [disabled]="month() <= minMonth()">‹</button>
   <h1>{{ formatMonth(month()) }}</h1>
-  <button class="btn secondary small" (click)="shiftMonth(1)">›</button>
+  <button class="btn secondary small" (click)="shiftMonth(1)" [disabled]="month() >= maxMonth">›</button>
 </div>
 
 @if (!store.loaded()) {
