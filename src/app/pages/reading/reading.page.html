@@ -5,30 +5,98 @@
 }
 
 <div class="card">
-  @if (!imageDataUrl()) {
-    <label
-      class="photo-drop"
-      [class.dragover]="dragging()"
-      (dragover)="onDragOver($event)"
-      (dragleave)="onDragLeave()"
-      (drop)="onDrop($event)"
-    >
-      <input type="file" accept="image/*" capture="environment" (change)="onFileSelected($event)" hidden />
-      <span class="icon">📷</span>
-      <span>
-        Foto vom Zähler aufnehmen<br />
-        <span class="muted">oder Bild hierher ziehen / aus der Galerie wählen</span>
+  <label
+    class="photo-drop"
+    [class.dragover]="dragging()"
+    (dragover)="onDragOver($event)"
+    (dragleave)="onDragLeave()"
+    (drop)="onDrop($event)"
+  >
+    <input
+      type="file"
+      accept="image/*"
+      capture="environment"
+      multiple
+      (change)="onFilesSelected($event)"
+      hidden
+    />
+    <span class="icon">📷</span>
+    <span>
+      Fotos vom Zähler aufnehmen<br />
+      <span class="muted">
+        beliebig viele nacheinander – die Erkennung läuft im Hintergrund
       </span>
-    </label>
-    <p class="muted">
-      Zählernummer und Zählerstand werden automatisch erkannt – du bestätigst nur noch.
-      Alternativ kannst du die Werte unten auch ohne Foto eintragen.
+    </span>
+  </label>
+  @if (enqueuing()) {
+    <p class="muted">Foto wird übernommen …</p>
+  }
+  @if (!queue.online()) {
+    <p class="offline-note">
+      📡 Kein Internet – Fotos werden gesammelt, die Erkennung startet automatisch,
+      sobald wieder Empfang besteht.
     </p>
-  } @else {
-    <img class="preview" [src]="imageDataUrl()" alt="Zählerfoto" />
-    @if (ocrRunning()) {
-      <p class="muted">🔎 Zählerstand wird erkannt …</p>
-    } @else if (ocrResult(); as result) {
+  }
+</div>
+
+@if (queue.items().length) {
+  <div class="card">
+    <h2>Warteschlange</h2>
+    <ul class="queue-list">
+      @for (item of queue.items(); track item.id) {
+        <li [class.current]="item.id === current()?.id">
+          <img [src]="item.imageDataUrl" alt="Zählerfoto" />
+          <div class="info">
+            @switch (item.status) {
+              @case ('pending') {
+                <span class="status">⏳ {{ queue.online() ? 'wartet' : 'wartet auf Empfang' }}</span>
+              }
+              @case ('recognizing') {
+                <span class="status">🔎 wird erkannt …</span>
+              }
+              @case ('ready') {
+                <span class="status ok">
+                  ✔ {{ item.result?.meterNumber ?? 'Zähler unbekannt' }} ·
+                  {{ item.result?.value ?? '?' }} kWh
+                </span>
+              }
+              @case ('error') {
+                <span class="status err">⚠ Erkennung fehlgeschlagen</span>
+              }
+            }
+          </div>
+          <div class="actions">
+            @if (item.status === 'ready' || item.status === 'error') {
+              <button
+                class="btn small"
+                (click)="load(item)"
+                [disabled]="item.id === current()?.id"
+              >
+                Bestätigen
+              </button>
+            }
+            @if (item.status === 'error') {
+              <button class="btn secondary small" (click)="queue.retry(item.id)">Nochmal</button>
+            }
+            <button class="btn danger" (click)="discard(item)" title="Foto verwerfen">🗑</button>
+          </div>
+        </li>
+      }
+    </ul>
+  </div>
+}
+
+@if (lastSaved(); as saved) {
+  <div class="success-box">
+    ✔ Gespeichert: {{ saved.value }} kWh für {{ saved.meterName }} ·
+    <a [routerLink]="['/zaehler', saved.meterId]">zum Zähler</a>
+  </div>
+}
+
+<div class="card">
+  @if (current(); as item) {
+    <img class="preview" [src]="item.imageDataUrl" alt="Zählerfoto" />
+    @if (item.result; as result) {
       <p class="muted">
         Erkannt: Zählernummer <strong>{{ result.meterNumber ?? 'unbekannt' }}</strong
         >, Stand <strong>{{ result.value ?? '?' }} kWh</strong>
@@ -37,12 +105,11 @@
         }
         · Sicherheit: {{ result.confidence }}
       </p>
+    } @else {
+      <p class="muted">Keine automatische Erkennung – bitte Werte manuell eintragen.</p>
     }
-    <button class="btn secondary small" (click)="reset()">Anderes Foto</button>
   }
-</div>
 
-<div class="card">
   <label class="field">
     Zähler
     <select [(ngModel)]="meterId" (ngModelChange)="onMeterChange()">
@@ -96,7 +163,12 @@
     <input type="text" [(ngModel)]="note" placeholder="z. B. Zwischenablesung" />
   </label>
 
-  <button class="btn" (click)="save()" [disabled]="saving() || !meterId || value === null">
-    {{ saving() ? 'Speichert …' : 'Ablesung speichern' }}
-  </button>
+  <div class="form-actions">
+    <button class="btn" (click)="save()" [disabled]="saving() || !meterId || value === null">
+      {{ saving() ? 'Speichert …' : 'Ablesung speichern' }}
+    </button>
+    @if (current() && queue.readyItems().length > 1) {
+      <button class="btn secondary" (click)="skip()">Überspringen</button>
+    }
+  </div>
 </div>

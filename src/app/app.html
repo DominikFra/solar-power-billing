@@ -47,6 +47,8 @@
       <span class="user-name">{{ auth.user()?.displayName ?? '' }} · </span>Abmelden
     </button>
   </header>
+
+  <app-queue-banner />
 }
 
 <main [class.with-nav]="auth.user()">
