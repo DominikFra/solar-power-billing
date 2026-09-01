@@ -30,6 +30,22 @@ interface DashboardRow {
   virtual: boolean;
 }
 
+/** Wirtschaftlichkeit eines Monats (Positionen wie in der Monats-Tabelle). */
+interface MonthEconomics {
+  month: string;
+  /** Einnahmen Mieter-/Allgemeinstrom (Grundgebühr + Arbeitspreis). */
+  tenantRevenue: number;
+  /** Ersparnis aus virtuellen Verträgen (eigener Verbrauch, kein Geldfluss). */
+  ownSavings: number;
+  hasOwnSavings: boolean;
+  exportKwh: number | null;
+  exportRevenue: number | null;
+  importKwh: number | null;
+  importCost: number | null;
+  result: number;
+  extrapolated: boolean;
+}
+
 @Component({
   selector: 'app-dashboard',
   imports: [RouterLink],
@@ -83,18 +99,66 @@ export class DashboardPage {
       }),
   );
 
-  protected readonly grid = computed(() => {
+  protected readonly grid = computed(() => this.gridFor(this.month()));
+
+  private gridFor(month: string) {
     const meters = this.store.meters();
     const imp = meters.find((m) => m.kind === 'grid_import');
     const exp = meters.find((m) => m.kind === 'grid_export');
     return gridMonth(
-      this.month(),
+      month,
       imp ? this.store.readingsFor(imp.id) : [],
       exp ? this.store.readingsFor(exp.id) : [],
       imp ? this.store.contractsFor(imp.id) : [],
       exp ? this.store.contractsFor(exp.id) : [],
     );
-  });
+  }
+
+  /**
+   * Wirtschaftlichkeit eines Monats – dieselbe Rechnung wie die Monats-Tabelle,
+   * wiederverwendet für die aufklappbare Jahresübersicht.
+   */
+  private monthEconomics(month: string): MonthEconomics {
+    let tenantRevenue = 0;
+    let ownSavings = 0;
+    let hasOwnSavings = false;
+    let extrapolated = false;
+
+    for (const meter of this.store.meters().filter((m) => m.active)) {
+      if (meter.kind === 'grid_import' || meter.kind === 'grid_export') continue;
+      const consumption = monthConsumption(this.store.readingsFor(meter.id), month);
+      if (!consumption) continue;
+      if (consumption.extrapolated) extrapolated = true;
+      const charges = this.store
+        .contractsFor(meter.id)
+        .map((t) => tenantMonthCharge(t, consumption))
+        .filter((c): c is TenantMonthCharge => c !== null);
+      const total = charges.reduce((sum, c) => sum + c.total, 0);
+      if (isVirtualContractMeter(meter.kind)) {
+        ownSavings += total;
+        if (charges.length) hasOwnSavings = true;
+      } else {
+        tenantRevenue += total;
+      }
+    }
+
+    const grid = this.gridFor(month);
+    if (grid.extrapolated) extrapolated = true;
+    return {
+      month,
+      tenantRevenue,
+      ownSavings,
+      hasOwnSavings,
+      exportKwh: grid.exportKwh,
+      exportRevenue: grid.exportRevenue,
+      importKwh: grid.importKwh,
+      importCost: grid.importCost,
+      result: tenantRevenue + ownSavings + (grid.exportRevenue ?? 0) - (grid.importCost ?? 0),
+      extrapolated,
+    };
+  }
+
+  protected readonly economics = computed(() => this.monthEconomics(this.month()));
 
   /** Verbrauch gemessen, aber kein Vertrag hinterlegt → Kosten unbekannt. */
   protected readonly gridContractMissing = computed(() => {
@@ -105,30 +169,41 @@ export class DashboardPage {
     );
   });
 
-  // Nur Mieter-/Allgemeinstrom: Netzbezug, Einspeisung und Eigenverbrauch
-  // stehen in der Wirtschaftlichkeits-Tabelle als eigene Positionen.
-  protected readonly tenantRevenue = computed(() =>
-    this.rows()
-      .filter((r) => r.meter.kind !== 'grid_import' && r.meter.kind !== 'grid_export' && !r.virtual)
-      .reduce((sum, r) => sum + (r.chargeTotal ?? 0), 0),
-  );
+  // --- Aufklappbare Jahresübersicht: Wirtschaftlichkeit pro Monat ---
 
-  /** Ersparnis aus virtuellen Verträgen (eigener Verbrauch, kein Geldfluss). */
-  protected readonly ownSavings = computed(() =>
-    this.rows()
-      .filter((r) => r.virtual)
-      .reduce((sum, r) => sum + (r.chargeTotal ?? 0), 0),
-  );
+  protected readonly yearOpen = signal(false);
 
-  /** true, sobald ein virtueller Vertrag im Monat Werte liefert. */
-  protected readonly hasOwnSavings = computed(() =>
-    this.rows().some((r) => r.virtual && r.chargeTotal !== null),
-  );
-
-  protected readonly result = computed(() => {
-    const g = this.grid();
-    return this.tenantRevenue() + this.ownSavings() + (g.exportRevenue ?? 0) - (g.importCost ?? 0);
+  /** Alle blätterbaren Monate des ausgewählten Jahres, chronologisch. */
+  protected readonly yearBreakdown = computed<MonthEconomics[]>(() => {
+    const year = this.month().slice(0, 4);
+    const months: MonthEconomics[] = [];
+    for (let m = 1; m <= 12; m++) {
+      const key = `${year}-${String(m).padStart(2, '0')}`;
+      if (key < this.minMonth() || key > this.maxMonth) continue;
+      months.push(this.monthEconomics(key));
+    }
+    return months;
   });
+
+  protected readonly yearHasSavings = computed(() =>
+    this.yearBreakdown().some((m) => m.hasOwnSavings),
+  );
+
+  protected readonly yearTotals = computed(() => {
+    const months = this.yearBreakdown();
+    return {
+      tenantRevenue: months.reduce((s, m) => s + m.tenantRevenue, 0),
+      ownSavings: months.reduce((s, m) => s + m.ownSavings, 0),
+      exportRevenue: months.reduce((s, m) => s + (m.exportRevenue ?? 0), 0),
+      importCost: months.reduce((s, m) => s + (m.importCost ?? 0), 0),
+      result: months.reduce((s, m) => s + m.result, 0),
+    };
+  });
+
+  /** Monatsname ohne Jahr, z. B. "Juni". */
+  protected monthName(month: string): string {
+    return formatMonth(month).split(' ')[0];
+  }
 
   protected readonly anyEstimate = computed(
     () => this.rows().some((r) => r.consumption?.extrapolated) || this.grid().extrapolated,

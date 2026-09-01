@@ -1,9 +1,3 @@
-<div class="month-nav">
-  <button class="btn secondary small" (click)="shiftMonth(-1)" [disabled]="month() <= minMonth()">‹</button>
-  <h1>{{ formatMonth(month()) }}</h1>
-  <button class="btn secondary small" (click)="shiftMonth(1)" [disabled]="month() >= maxMonth">›</button>
-</div>
-
 @if (!store.loaded()) {
   <p class="muted">Daten werden geladen …</p>
 } @else if (store.meters().length === 0) {
@@ -16,28 +10,107 @@
     </p>
   </div>
 } @else {
-  <div class="tiles">
-    <div class="tile">
-      <span class="tile-label">Gewinn {{ yearStats().year }}</span>
-      <span
-        class="tile-value"
-        [class.pos]="yearStats().profit >= 0"
-        [class.neg]="yearStats().profit < 0"
-      >{{ euro(yearStats().profit) }}</span>
+  <div class="card year-card">
+    <button
+      class="year-head"
+      (click)="yearOpen.set(!yearOpen())"
+      [attr.aria-expanded]="yearOpen()"
+    >
+      <h1>{{ yearStats().year }}</h1>
+      <span class="year-toggle">{{ yearOpen() ? 'Monate ▴' : 'Monate ▾' }}</span>
+    </button>
+
+    <div class="tiles">
+      <div class="tile">
+        <span class="tile-label">Gewinn</span>
+        <span
+          class="tile-value"
+          [class.pos]="yearStats().profit >= 0"
+          [class.neg]="yearStats().profit < 0"
+        >{{ euro(yearStats().profit) }}</span>
+      </div>
+      <div class="tile">
+        <span class="tile-label">Verbrauch</span>
+        <span class="tile-value">{{ kwh(yearStats().consumptionKwh) }}</span>
+      </div>
+      <div class="tile">
+        <span class="tile-label">Einspeisung</span>
+        <span class="tile-value">{{ kwh(yearStats().exportKwh) }}</span>
+      </div>
     </div>
-    <div class="tile">
-      <span class="tile-label">Verbrauch {{ yearStats().year }}</span>
-      <span class="tile-value">{{ kwh(yearStats().consumptionKwh) }}</span>
-    </div>
-    <div class="tile">
-      <span class="tile-label">Einspeisung {{ yearStats().year }}</span>
-      <span class="tile-value">{{ kwh(yearStats().exportKwh) }}</span>
-    </div>
+    <p class="muted tiles-note">
+      Jahreswerte zählen den tatsächlich abgelesenen Zeitraum (ohne Hochrechnung über die
+      letzte Ablesung hinaus); Grundgebühren laufen zeitanteilig bis heute auf.
+    </p>
+
+    @if (yearOpen()) {
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Monat</th>
+              <th class="num">Mieterstrom</th>
+              @if (yearHasSavings()) {
+                <th class="num">Ersparnis</th>
+              }
+              <th class="num">Einspeisung</th>
+              <th class="num">Netzbezug</th>
+              <th class="num">Ergebnis</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (m of yearBreakdown(); track m.month) {
+              <tr>
+                <td>
+                  {{ monthName(m.month) }}
+                  @if (m.extrapolated) {
+                    <span class="badge estimate">≈</span>
+                  }
+                </td>
+                <td class="num">{{ euro(m.tenantRevenue) }}</td>
+                @if (yearHasSavings()) {
+                  <td class="num">{{ euro(m.ownSavings) }}</td>
+                }
+                <td class="num">{{ euro(m.exportRevenue) }}</td>
+                <td class="num neg">
+                  {{ m.importCost !== null ? '−' + euro(m.importCost) : '–' }}
+                </td>
+                <td class="num" [class.pos]="m.result >= 0" [class.neg]="m.result < 0">
+                  {{ euro(m.result) }}
+                </td>
+              </tr>
+            }
+            <tr class="total">
+              <td>Summe</td>
+              <td class="num">{{ euro(yearTotals().tenantRevenue) }}</td>
+              @if (yearHasSavings()) {
+                <td class="num">{{ euro(yearTotals().ownSavings) }}</td>
+              }
+              <td class="num">{{ euro(yearTotals().exportRevenue) }}</td>
+              <td class="num neg">−{{ euro(yearTotals().importCost) }}</td>
+              <td
+                class="num"
+                [class.pos]="yearTotals().result >= 0"
+                [class.neg]="yearTotals().result < 0"
+              >
+                {{ euro(yearTotals().result) }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="muted tiles-note">
+        Monatswerte sind auf Monatsgrenzen interpoliert (≈ = hochgerechnet) – die Summe
+        kann daher vom tagesgenau gerechneten Jahresgewinn oben abweichen.
+      </p>
+    }
   </div>
-  <p class="muted tiles-note">
-    Jahreswerte zählen den tatsächlich abgelesenen Zeitraum (ohne Hochrechnung über die
-    letzte Ablesung hinaus); Grundgebühren laufen zeitanteilig bis heute auf.
-  </p>
+
+  <div class="month-nav">
+    <button class="btn secondary small" (click)="shiftMonth(-1)" [disabled]="month() <= minMonth()">‹</button>
+    <h2>{{ formatMonth(month()) }}</h2>
+    <button class="btn secondary small" (click)="shiftMonth(1)" [disabled]="month() >= maxMonth">›</button>
+  </div>
 
   @if (anyEstimate()) {
     <p class="muted">
@@ -96,12 +169,12 @@
         <tbody>
           <tr>
             <td>Einnahmen Mieterstrom (Grundgebühr + Arbeitspreis)</td>
-            <td class="num pos">{{ euro(tenantRevenue()) }}</td>
+            <td class="num pos">{{ euro(economics().tenantRevenue) }}</td>
           </tr>
-          @if (hasOwnSavings()) {
+          @if (economics().hasOwnSavings) {
             <tr>
               <td>Ersparnis eigener Verbrauch <span class="muted">(virtuell – kein Geldfluss)</span></td>
-              <td class="num pos">{{ euro(ownSavings()) }}</td>
+              <td class="num pos">{{ euro(economics().ownSavings) }}</td>
             </tr>
           }
           <tr>
@@ -120,8 +193,12 @@
           </tr>
           <tr class="total">
             <td>Ergebnis</td>
-            <td class="num" [class.pos]="result() >= 0" [class.neg]="result() < 0">
-              {{ euro(result()) }}
+            <td
+              class="num"
+              [class.pos]="economics().result >= 0"
+              [class.neg]="economics().result < 0"
+            >
+              {{ euro(economics().result) }}
             </td>
           </tr>
         </tbody>
