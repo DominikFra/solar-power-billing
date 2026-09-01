@@ -51,6 +51,12 @@
   <app-queue-banner />
 }
 
+@if (updateAvailable()) {
+  <button class="update-banner" (click)="reloadApp()">
+    🔄 Neue Version verfügbar – jetzt aktualisieren
+  </button>
+}
+
 <main [class.with-nav]="auth.user()">
   <router-outlet />
 </main>

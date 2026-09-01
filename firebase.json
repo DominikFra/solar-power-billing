@@ -16,6 +16,10 @@
           { "key": "Strict-Transport-Security", "value": "max-age=31536000; includeSubDomains" },
           { "key": "Permissions-Policy", "value": "geolocation=(), microphone=()" }
         ]
+      },
+      {
+        "source": "/@(index.html|ngsw.json|ngsw-worker.js|manifest.webmanifest)",
+        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
       }
     ],
     "rewrites": [

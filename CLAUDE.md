@@ -36,6 +36,12 @@ Entscheidungen — nicht "reparieren", sie sind in ARCHITECTURE.md begründet:
   wird der angezeigte Wert; die Umrechnung passiert einmalig beim Speichern
   (`reading.page.ts`), `displayedValue` dokumentiert den Anzeigewert. `billing.ts`
   kennt keine Faktoren.
+- **PWA mit Offline-Ablese-Queue:** `@angular/service-worker` (`ngsw-config.json`,
+  nur im Prod-Build aktiv) cacht die App-Shell, damit die App ohne Empfang startet.
+  Zählerfotos landen in einer IndexedDB-Warteschlange
+  (`core/reading-queue.service.ts`); die Gemini-Erkennung läuft im Hintergrund und
+  startet nach Offline-Phasen automatisch. Nach einem Deploy bietet ein Banner in
+  `app.ts` den Reload auf die neue Version an.
 
 ### Schichten
 

@@ -77,6 +77,19 @@ main {
   padding: 1rem;
 }
 
+.update-banner {
+  display: block;
+  width: 100%;
+  padding: 0.6rem 1rem;
+  border: none;
+  background: var(--warn-bg);
+  color: var(--primary-dark);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 /* Mobil: Navigation als fixierte Leiste am unteren Rand */
 @media (max-width: 699px) {
   .topbar .user-name {
