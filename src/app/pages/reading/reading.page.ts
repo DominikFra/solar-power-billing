@@ -17,6 +17,14 @@ function isoDateOf(ms: number): string {
 }
 
 /**
+ * Tatsächlicher Zählerstand aus angezeigtem Wert × Wandlerfaktor.
+ * Rundet Float-Artefakte weg (z. B. 12345.6 × 50), Nachkommastellen bleiben erhalten.
+ */
+function toActualValue(displayed: number, factor: number): number {
+  return Math.round(displayed * factor * 1000) / 1000;
+}
+
+/**
  * Ablesen im Stapel: Fotos landen sofort in der Warteschlange
  * (ReadingQueueService erkennt im Hintergrund, auch erst bei Empfang);
  * fertig erkannte Fotos werden hier nacheinander bestätigt.
@@ -72,7 +80,7 @@ export class ReadingPage {
   /** Tatsächlicher Zählerstand: angezeigter Wert × Wandlerfaktor. */
   protected readonly actualValue = computed(() => {
     const displayed = this.valueSignal();
-    return displayed === null ? null : displayed * this.factor();
+    return displayed === null ? null : toActualValue(displayed, this.factor());
   });
 
   protected readonly plausibilityWarning = computed(() => {
@@ -196,7 +204,7 @@ export class ReadingPage {
       const factor = this.factor();
       const item = this.current();
       const meterId = this.meterId;
-      const actual = this.value * factor;
+      const actual = toActualValue(this.value, factor);
       await this.store.saveReading(
         {
           meterId,

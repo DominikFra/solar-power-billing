@@ -5,7 +5,11 @@ import { dataUrlToBase64 } from './image.util';
 
 export interface OcrResult {
   meterNumber: string | null;
-  /** Zählerstand in kWh (nur die schwarzen Vorkomma-Stellen). */
+  /**
+   * Zählerstand in kWh inklusive Nachkommastellen (oft rot oder umrandet).
+   * Wichtig bei Wandlerzählern: eine Anzeige-Nachkommastelle entspricht dort
+   * einem Vielfachen des Faktors (Summenzähler ×50 → 0,1 = 5 kWh).
+   */
   value: number | null;
   /** Bei Zweirichtungszählern: angezeigtes OBIS-Register, z. B. "1.8.0". */
   register: string | null;
@@ -43,7 +47,7 @@ export class OcrService {
           'Auf dem Foto ist ein deutscher Stromzähler zu sehen.',
           'Lies ab und gib JSON zurück:',
           '- meterNumber: die aufgedruckte Zählernummer (Eigentums-/Gerätenummer, oft neben einem Barcode).',
-          '- value: der Zählerstand in kWh. Nur die Vorkommastellen; rote oder umrandete Nachkommastellen ignorieren.',
+          '- value: der Zählerstand in kWh als Dezimalzahl. Nachkommastellen (oft rot, umrandet oder hinter einem Komma/Punkt) mitlesen, z. B. "12345,6" als 12345.6.',
           '- register: falls ein OBIS-Kennzahl-Register angezeigt wird (z. B. "1.8.0" für Bezug, "2.8.0" für Einspeisung), sonst null.',
           '- confidence: wie sicher du bei value bist (high/medium/low).',
           'Wenn etwas nicht lesbar ist, setze das Feld auf null.',
